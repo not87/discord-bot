@@ -4,13 +4,13 @@ A Discord bot that clones the complete channel structure from one Discord server
 
 ## Recent Changes
 
-- **August 21, 2025**: Added role cloning functionality and improved error handling
-  - Implemented `!roleclone (srvid)` command with complete role duplication
-  - Fixed channel deletion issues including voice channels and proper ordering
-  - Enhanced error handling for deleted messages during destructive operations
-  - Bot maintains roles hierarchy, permissions, colors, and positions correctly
-  - Added safety checks to prevent deletion of @everyone and bot-managed roles
-  - Complete server cloning functionality remains operational with all fixes applied
+- **August 21, 2025**: Enhanced role cloning and added channel deletion commands
+  - Fixed role cloning order to maintain exact hierarchy from source server
+  - Roles now created with proper positioning and exact permissions
+  - Added `!channeldel` command with three modes: current channel, by ID, and by name
+  - All deletion commands include safety confirmations and timeout protections
+  - Enhanced help command with complete command documentation
+  - Bot maintains exact role structure, permissions, colors, and hierarchy order
 
 # User Preferences
 

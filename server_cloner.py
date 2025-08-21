@@ -404,10 +404,12 @@ class ServerCloner:
     
     async def _create_roles(self, guild: discord.Guild, roles_data: List[Dict], 
                            progress_callback: Optional[Callable] = None):
-        """Create roles in the guild"""
+        """Create roles in the guild in correct order"""
         total_roles = len(roles_data)
+        created_roles = []
         
-        for i, role_data in enumerate(roles_data):
+        # Create roles from lowest position to highest (reverse order for proper hierarchy)
+        for i, role_data in enumerate(reversed(roles_data)):
             try:
                 if progress_callback:
                     await progress_callback(
@@ -426,11 +428,27 @@ class ServerCloner:
                     reason="Role clone operation"
                 )
                 
+                created_roles.append((role, role_data['position']))
                 logger.info(f"Created role: {role_data['name']}")
                 await asyncio.sleep(Config.CREATION_DELAY)
                 
             except Exception as e:
                 logger.error(f"Error creating role {role_data['name']}: {e}")
+        
+        # Now reorder roles to match original positions
+        if progress_callback:
+            await progress_callback("🔄 Reordering roles to match hierarchy...")
+        
+        # Sort by original position (highest first for Discord API)
+        created_roles.sort(key=lambda x: x[1], reverse=True)
+        
+        # Move roles to correct positions
+        for role, original_position in created_roles:
+            try:
+                await role.edit(position=original_position, reason="Role positioning")
+                await asyncio.sleep(0.5)  # Small delay between position changes
+            except Exception as e:
+                logger.error(f"Error positioning role {role.name}: {e}")
     
     def _get_permission_overwrites(self, channel) -> List[Dict]:
         """Get permission overwrites for a channel"""
