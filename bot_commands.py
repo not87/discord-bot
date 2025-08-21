@@ -375,6 +375,17 @@ class CloneCommands(commands.Cog):
 - Checks last [amount] messages (default 100, max 1000)
 - Requires Manage Messages permission
 
+**!setwelcome [#channel] [message]**
+- Set welcome message for new members
+- Use {user} in message to mention the new member
+- Example: !setwelcome #general Welcome {user} to our server!
+
+**!removewelcome**
+- Remove welcome message for this server
+
+**!testwelcome**
+- Test the welcome message with yourself
+
 **How to get Server ID:**
 1. Enable Developer Mode in Discord settings
 2. Right-click on server name
@@ -525,6 +536,64 @@ class CloneCommands(commands.Cog):
         except Exception as e:
             logger.error(f"Error in purgeuser command: {e}")
             await ctx.send(f"An error occurred: {str(e)}")
+
+    @commands.command(name='setwelcome')
+    @commands.has_permissions(administrator=True)
+    async def set_welcome_channel(self, ctx, channel: discord.TextChannel = None, *, message: str = None):
+        """Set welcome message for new members"""
+        if channel is None:
+            await ctx.send("Please specify a channel. Example: `!setwelcome #general Welcome {user}!`")
+            return
+        
+        if message is None:
+            await ctx.send("Please specify a welcome message. Use {user} to mention the new member.\nExample: `!setwelcome #general Welcome {user} to our server!`")
+            return
+        
+        # Store welcome settings in bot's memory (in a real bot, you'd use a database)
+        if not hasattr(self.bot, 'welcome_settings'):
+            self.bot.welcome_settings = {}
+        
+        self.bot.welcome_settings[ctx.guild.id] = {
+            'channel_id': channel.id,
+            'message': message
+        }
+        
+        await ctx.send(f"Welcome message set for {channel.mention}!\nMessage: {message.replace('{user}', '@NewMember')}")
+
+    @commands.command(name='removewelcome')
+    @commands.has_permissions(administrator=True)
+    async def remove_welcome(self, ctx):
+        """Remove welcome message for this server"""
+        if not hasattr(self.bot, 'welcome_settings'):
+            self.bot.welcome_settings = {}
+        
+        if ctx.guild.id in self.bot.welcome_settings:
+            del self.bot.welcome_settings[ctx.guild.id]
+            await ctx.send("Welcome message removed for this server.")
+        else:
+            await ctx.send("No welcome message was set for this server.")
+
+    @commands.command(name='testwelcome')
+    @commands.has_permissions(administrator=True)
+    async def test_welcome(self, ctx):
+        """Test the welcome message with yourself"""
+        if not hasattr(self.bot, 'welcome_settings'):
+            self.bot.welcome_settings = {}
+        
+        if ctx.guild.id not in self.bot.welcome_settings:
+            await ctx.send("No welcome message is set for this server. Use `!setwelcome` first.")
+            return
+        
+        settings = self.bot.welcome_settings[ctx.guild.id]
+        channel = self.bot.get_channel(settings['channel_id'])
+        
+        if not channel:
+            await ctx.send("The welcome channel no longer exists. Please set a new one.")
+            return
+        
+        welcome_msg = settings['message'].replace('{user}', ctx.author.mention)
+        await channel.send(welcome_msg)
+        await ctx.send(f"Test welcome message sent to {channel.mention}")
 
     @commands.command(name='channeldel', aliases=['chdel'])
     @commands.has_permissions(administrator=True)

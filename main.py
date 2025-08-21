@@ -48,6 +48,24 @@ class ServerCloneBot(commands.Bot):
         except Exception as e:
             logger.error(f"Failed to load commands: {e}")
         
+    async def on_member_join(self, member):
+        """Handle when a new member joins the server"""
+        if not hasattr(self, 'welcome_settings'):
+            self.welcome_settings = {}
+        
+        guild_id = member.guild.id
+        if guild_id in self.welcome_settings:
+            settings = self.welcome_settings[guild_id]
+            channel = self.get_channel(settings['channel_id'])
+            
+            if channel:
+                welcome_msg = settings['message'].replace('{user}', member.mention)
+                try:
+                    await channel.send(welcome_msg)
+                    logger.info(f"Sent welcome message for {member} in {member.guild.name}")
+                except Exception as e:
+                    logger.error(f"Failed to send welcome message: {e}")
+        
     async def on_command_error(self, ctx, error):
         if isinstance(error, commands.MissingPermissions):
             await ctx.send("❌ You don't have the required permissions to use this command.")
