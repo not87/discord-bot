@@ -10,6 +10,47 @@ class ServerCloner:
     def __init__(self, bot):
         self.bot = bot
         
+    async def clone_roles(self, source_guild: discord.Guild, target_guild: discord.Guild, 
+                         progress_callback: Optional[Callable] = None) -> bool:
+        """
+        Clone roles from target_guild to source_guild
+        
+        Args:
+            source_guild: The guild to clone roles TO (existing roles will be deleted)
+            target_guild: The guild to clone roles FROM
+            progress_callback: Optional callback for progress updates
+            
+        Returns:
+            bool: True if successful, False otherwise
+        """
+        try:
+            logger.info(f"Starting role clone from {target_guild.name} to {source_guild.name}")
+            
+            # Step 1: Delete existing roles (except @everyone and bot roles)
+            if progress_callback:
+                await progress_callback("🗑️ Deleting existing roles...")
+            
+            await self._delete_roles(source_guild, progress_callback)
+            
+            # Step 2: Get target server roles
+            if progress_callback:
+                await progress_callback("📋 Analyzing target server roles...")
+            
+            target_roles = await self._get_roles_structure(target_guild)
+            
+            # Step 3: Create the roles
+            if progress_callback:
+                await progress_callback("🎭 Creating roles...")
+            
+            await self._create_roles(source_guild, target_roles, progress_callback)
+            
+            logger.info("Role cloning completed successfully")
+            return True
+            
+        except Exception as e:
+            logger.error(f"Error during role cloning: {e}")
+            return False
+
     async def clone_server(self, source_guild: discord.Guild, target_guild: discord.Guild, 
                           progress_callback: Optional[Callable] = None) -> bool:
         """
@@ -302,6 +343,94 @@ class ServerCloner:
         
         category_info = f" in {category_name}" if category_name else ""
         logger.info(f"Created {channel_data['type'].name} channel: {channel_data['name']}{category_info}")
+    
+    async def _delete_roles(self, guild: discord.Guild, progress_callback: Optional[Callable] = None):
+        """Delete all roles except @everyone and bot roles"""
+        roles_to_delete = []
+        
+        # Get roles to delete (skip @everyone, bot roles, and managed roles)
+        for role in guild.roles:
+            if (role.name != "@everyone" and 
+                not role.managed and 
+                not role.is_bot_managed() and 
+                role != guild.default_role):
+                roles_to_delete.append(role)
+        
+        total_roles = len(roles_to_delete)
+        logger.info(f"Deleting {total_roles} roles from {guild.name}")
+        
+        for i, role in enumerate(roles_to_delete):
+            try:
+                if progress_callback:
+                    await progress_callback(
+                        f"🗑️ Deleting role: {role.name}",
+                        i,
+                        total_roles
+                    )
+                
+                await role.delete(reason="Role clone operation")
+                logger.info(f"Deleted role: {role.name}")
+                await asyncio.sleep(Config.DELETION_DELAY)
+                
+            except Exception as e:
+                logger.error(f"Error deleting role {role.name}: {e}")
+    
+    async def _get_roles_structure(self, guild: discord.Guild) -> List[Dict]:
+        """Get the roles structure from a guild"""
+        roles_data = []
+        
+        # Get all roles except @everyone and bot roles
+        for role in guild.roles:
+            if (role.name != "@everyone" and 
+                not role.managed and 
+                not role.is_bot_managed() and 
+                role != guild.default_role):
+                
+                role_data = {
+                    'name': role.name,
+                    'color': role.color,
+                    'hoist': role.hoist,
+                    'mentionable': role.mentionable,
+                    'permissions': role.permissions,
+                    'position': role.position
+                }
+                roles_data.append(role_data)
+        
+        # Sort by position to maintain hierarchy
+        roles_data.sort(key=lambda x: x['position'])
+        
+        logger.info(f"Found {len(roles_data)} roles to clone from {guild.name}")
+        return roles_data
+    
+    async def _create_roles(self, guild: discord.Guild, roles_data: List[Dict], 
+                           progress_callback: Optional[Callable] = None):
+        """Create roles in the guild"""
+        total_roles = len(roles_data)
+        
+        for i, role_data in enumerate(roles_data):
+            try:
+                if progress_callback:
+                    await progress_callback(
+                        f"🎭 Creating role: {role_data['name']}",
+                        i,
+                        total_roles
+                    )
+                
+                # Create the role
+                role = await guild.create_role(
+                    name=role_data['name'],
+                    color=role_data['color'],
+                    hoist=role_data['hoist'],
+                    mentionable=role_data['mentionable'],
+                    permissions=role_data['permissions'],
+                    reason="Role clone operation"
+                )
+                
+                logger.info(f"Created role: {role_data['name']}")
+                await asyncio.sleep(Config.CREATION_DELAY)
+                
+            except Exception as e:
+                logger.error(f"Error creating role {role_data['name']}: {e}")
     
     def _get_permission_overwrites(self, channel) -> List[Dict]:
         """Get permission overwrites for a channel"""

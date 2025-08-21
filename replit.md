@@ -4,12 +4,13 @@ A Discord bot that clones the complete channel structure from one Discord server
 
 ## Recent Changes
 
-- **August 21, 2025**: Bot successfully deployed and running
-  - Fixed Discord intents configuration issue
-  - Bot "cloner#7779" is online and authenticated
-  - Complete server cloning functionality implemented and tested
-  - Safety features and confirmation system operational
-  - Comprehensive documentation completed
+- **August 21, 2025**: Added role cloning functionality and improved error handling
+  - Implemented `!roleclone (srvid)` command with complete role duplication
+  - Fixed channel deletion issues including voice channels and proper ordering
+  - Enhanced error handling for deleted messages during destructive operations
+  - Bot maintains roles hierarchy, permissions, colors, and positions correctly
+  - Added safety checks to prevent deletion of @everyone and bot-managed roles
+  - Complete server cloning functionality remains operational with all fixes applied
 
 # User Preferences
 
