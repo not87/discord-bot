@@ -53,7 +53,7 @@ class ServerCloner:
     
     async def _delete_all_channels(self, guild: discord.Guild, progress_callback: Optional[Callable] = None):
         """Delete all channels in the guild"""
-        channels = guild.channels.copy()  # Create a copy to avoid modification during iteration
+        channels = list(guild.channels)  # Create a list copy to avoid modification during iteration
         total_channels = len(channels)
         
         logger.info(f"Deleting {total_channels} channels from {guild.name}")
@@ -261,7 +261,7 @@ class ServerCloner:
                 name=channel_data['name'],
                 category=category,
                 overwrites=overwrites,
-                topic=channel_data.get('topic'),
+                topic=channel_data.get('topic') or None,
                 slowmode_delay=channel_data.get('slowmode_delay', 0),
                 nsfw=channel_data.get('nsfw', False),
                 reason="Server clone operation"
@@ -271,7 +271,7 @@ class ServerCloner:
                 name=channel_data['name'],
                 category=category,
                 overwrites=overwrites,
-                bitrate=min(channel_data.get('bitrate', 64000), guild.bitrate_limit),
+                bitrate=min(int(channel_data.get('bitrate', 64000)), int(guild.bitrate_limit)),
                 user_limit=channel_data.get('user_limit', 0),
                 reason="Server clone operation"
             )
