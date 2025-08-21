@@ -4,13 +4,14 @@ A Discord bot that clones the complete channel structure from one Discord server
 
 ## Recent Changes
 
-- **August 21, 2025**: Enhanced role cloning and added channel deletion commands
+- **August 21, 2025**: Enhanced role cloning, channel deletion, and message purging
   - Fixed role cloning order to maintain exact hierarchy from source server
   - Roles now created with proper positioning and exact permissions
   - Added `!channeldel` command with three modes: current channel, by ID, and by name
+  - Added `!purge [amount]` command for fast bulk message deletion (up to 10,000 messages)
+  - Added `!purgeuser [user] [amount]` command to delete messages from specific users
   - All deletion commands include safety confirmations and timeout protections
-  - Help command displays simple text format without embedded formatting
-  - Bot maintains exact role structure, permissions, colors, and hierarchy order
+  - Message purging uses Discord's bulk delete API for maximum speed
 
 # User Preferences
 

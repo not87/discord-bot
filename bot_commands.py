@@ -365,6 +365,16 @@ class CloneCommands(commands.Cog):
 - Delete any channel with the specified name
 - Example: !channeldel welcome
 
+**!purge [amount]**
+- Delete specified number of messages from current channel
+- Can delete up to 10,000 messages quickly
+- Requires Manage Messages permission
+
+**!purgeuser [user] [amount]**
+- Delete messages from specific user in current channel
+- Checks last [amount] messages (default 100, max 1000)
+- Requires Manage Messages permission
+
 **How to get Server ID:**
 1. Enable Developer Mode in Discord settings
 2. Right-click on server name
@@ -377,6 +387,144 @@ class CloneCommands(commands.Cog):
 - Bot created for server management - Use with caution"""
         
         await ctx.send(help_text)
+
+    @commands.command(name='purge')
+    @commands.has_permissions(manage_messages=True)
+    @commands.bot_has_permissions(manage_messages=True)
+    async def purge_messages(self, ctx, amount: int = 0):
+        """Purge messages from the current channel"""
+        if amount == 0:
+            await ctx.send("Please specify the number of messages to purge. Example: `!purge 100`")
+            return
+        
+        if amount <= 0:
+            await ctx.send("Please specify a positive number of messages to purge.")
+            return
+        
+        if amount > 10000:
+            await ctx.send("Cannot purge more than 10,000 messages at once for safety reasons.")
+            return
+        
+        try:
+            # Delete the command message first
+            await ctx.message.delete()
+            
+            # Send status message
+            status_msg = await ctx.send(f"Starting to purge {amount} messages...")
+            
+            deleted_count = 0
+            
+            # Discord bulk delete can only handle messages less than 14 days old
+            # and max 100 messages per bulk delete operation
+            while deleted_count < amount:
+                # Calculate how many messages to delete in this batch
+                batch_size = min(100, amount - deleted_count)
+                
+                # Get messages to delete
+                messages = []
+                async for message in ctx.channel.history(limit=batch_size):
+                    if message.id != status_msg.id:  # Don't delete our status message
+                        messages.append(message)
+                
+                if not messages:
+                    break  # No more messages to delete
+                
+                # Try bulk delete first (for messages < 14 days old)
+                try:
+                    await ctx.channel.delete_messages(messages)
+                    deleted_count += len(messages)
+                except discord.HTTPException:
+                    # If bulk delete fails, delete messages individually
+                    for message in messages:
+                        try:
+                            await message.delete()
+                            deleted_count += 1
+                        except discord.NotFound:
+                            pass  # Message already deleted
+                        except discord.Forbidden:
+                            await status_msg.edit(content=f"Missing permissions to delete some messages. Deleted {deleted_count} messages.")
+                            return
+                
+                # Update status message periodically
+                if deleted_count % 100 == 0 or deleted_count >= amount:
+                    try:
+                        await status_msg.edit(content=f"Purged {deleted_count}/{amount} messages...")
+                    except discord.NotFound:
+                        # Status message was deleted, create a new one
+                        status_msg = await ctx.send(f"Purged {deleted_count}/{amount} messages...")
+            
+            # Final status update
+            try:
+                await status_msg.edit(content=f"Successfully purged {deleted_count} messages!")
+                # Delete the status message after 5 seconds
+                await asyncio.sleep(5)
+                await status_msg.delete()
+            except discord.NotFound:
+                pass
+            
+        except discord.Forbidden:
+            await ctx.send("I don't have permission to delete messages in this channel.")
+        except Exception as e:
+            logger.error(f"Error in purge command: {e}")
+            await ctx.send(f"An error occurred while purging messages: {str(e)}")
+
+    @commands.command(name='purgeuser')
+    @commands.has_permissions(manage_messages=True)
+    @commands.bot_has_permissions(manage_messages=True)
+    async def purge_user_messages(self, ctx, user: discord.Member, amount: int = 100):
+        """Purge messages from a specific user"""
+        if amount <= 0:
+            await ctx.send("Please specify a positive number of messages to check.")
+            return
+        
+        if amount > 1000:
+            await ctx.send("Cannot check more than 1000 messages at once for safety reasons.")
+            return
+        
+        try:
+            # Delete the command message
+            await ctx.message.delete()
+            
+            status_msg = await ctx.send(f"Searching for messages from {user.mention} in the last {amount} messages...")
+            
+            deleted_count = 0
+            messages_to_delete = []
+            
+            # Collect messages from the specified user
+            async for message in ctx.channel.history(limit=amount):
+                if message.author == user and message.id != status_msg.id:
+                    messages_to_delete.append(message)
+            
+            if not messages_to_delete:
+                await status_msg.edit(content=f"No messages found from {user.mention} in the last {amount} messages.")
+                await asyncio.sleep(3)
+                await status_msg.delete()
+                return
+            
+            await status_msg.edit(content=f"Found {len(messages_to_delete)} messages from {user.mention}. Deleting...")
+            
+            # Delete messages in batches
+            for i in range(0, len(messages_to_delete), 100):
+                batch = messages_to_delete[i:i+100]
+                try:
+                    await ctx.channel.delete_messages(batch)
+                    deleted_count += len(batch)
+                except discord.HTTPException:
+                    # Delete individually if bulk delete fails
+                    for message in batch:
+                        try:
+                            await message.delete()
+                            deleted_count += 1
+                        except:
+                            pass
+            
+            await status_msg.edit(content=f"Successfully deleted {deleted_count} messages from {user.mention}!")
+            await asyncio.sleep(5)
+            await status_msg.delete()
+            
+        except Exception as e:
+            logger.error(f"Error in purgeuser command: {e}")
+            await ctx.send(f"An error occurred: {str(e)}")
 
     @commands.command(name='channeldel', aliases=['chdel'])
     @commands.has_permissions(administrator=True)
