@@ -42,7 +42,11 @@ class ServerCloneBot(commands.Bot):
         )
         
         # Load commands
-        await self.load_extension('bot_commands')
+        try:
+            await self.load_extension('bot_commands')
+            logger.info("Commands loaded successfully")
+        except Exception as e:
+            logger.error(f"Failed to load commands: {e}")
         
     async def on_command_error(self, ctx, error):
         if isinstance(error, commands.MissingPermissions):

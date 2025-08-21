@@ -340,6 +340,42 @@ class CloneCommands(commands.Cog):
                 # Original message may have been deleted during role deletion
                 await ctx.send(embed=error_embed)
 
+    @commands.command(name='help')
+    async def help_command(self, ctx):
+        """Show available commands"""
+        embed = discord.Embed(
+            title="🤖 Server Cloner Bot Commands",
+            description="Bot for cloning Discord server structures and roles between servers",
+            color=discord.Color.blue()
+        )
+        
+        embed.add_field(
+            name="🏗️ `!srvclone [server_id]`",
+            value="Clone all channels and categories from another server\n• Aliases: `!sc`\n• Requires: Administrator permissions",
+            inline=False
+        )
+        
+        embed.add_field(
+            name="🎭 `!roleclone [server_id]`", 
+            value="Clone all roles with permissions from another server\n• Aliases: `!rc`\n• Requires: Administrator permissions",
+            inline=False
+        )
+        
+        embed.add_field(
+            name="ℹ️ How to get Server ID:",
+            value="1. Enable Developer Mode in Discord settings\n2. Right-click on server name\n3. Click 'Copy Server ID'",
+            inline=False
+        )
+        
+        embed.add_field(
+            name="⚠️ Important Notes:",
+            value="• Both commands are **destructive** - they delete existing content\n• Bot needs Administrator permissions in both servers\n• Confirmation required before any destructive action",
+            inline=False
+        )
+        
+        embed.set_footer(text="Bot created for server management • Use with caution")
+        await ctx.send(embed=embed)
+
     def create_progress_bar(self, percentage, length=20):
         """Create a visual progress bar"""
         filled = int(length * percentage / 100)
