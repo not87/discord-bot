@@ -175,7 +175,11 @@ async def start_cloning_process(ctx, message, target_guild):
                     inline=False
                 )
             
-            await message.edit(embed=progress_embed)
+            try:
+                await message.edit(embed=progress_embed)
+            except discord.NotFound:
+                # Message may have been deleted, skip updating progress
+                pass
         
         # Start cloning
         success = await cloner.clone_server(ctx.guild, target_guild, progress_callback)
@@ -193,7 +197,11 @@ async def start_cloning_process(ctx, message, target_guild):
                 color=discord.Color.red()
             )
         
-        await message.edit(embed=success_embed)
+        try:
+            await message.edit(embed=success_embed)
+        except discord.NotFound:
+            # Original message may have been deleted during channel deletion
+            await ctx.send(embed=success_embed)
         
     except Exception as e:
         logger.error(f"Error during cloning process: {e}")
@@ -202,7 +210,11 @@ async def start_cloning_process(ctx, message, target_guild):
             description=f"An error occurred during cloning: {str(e)}",
             color=discord.Color.red()
         )
-        await message.edit(embed=error_embed)
+        try:
+            await message.edit(embed=error_embed)
+        except discord.NotFound:
+            # Original message may have been deleted during channel deletion
+            await ctx.send(embed=error_embed)
 
 def create_progress_bar(percentage, length=20):
     """Create a visual progress bar"""

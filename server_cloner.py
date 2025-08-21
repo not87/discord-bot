@@ -53,28 +53,45 @@ class ServerCloner:
     
     async def _delete_all_channels(self, guild: discord.Guild, progress_callback: Optional[Callable] = None):
         """Delete all channels in the guild"""
-        channels = list(guild.channels)  # Create a list copy to avoid modification during iteration
-        total_channels = len(channels)
+        # Get all channels except the system channel and rules channel
+        all_channels = []
         
+        # First collect all non-category channels
+        for channel in guild.channels:
+            if not isinstance(channel, discord.CategoryChannel):
+                all_channels.append(channel)
+        
+        # Then collect all category channels (delete them last so non-category channels go first)
+        for channel in guild.channels:
+            if isinstance(channel, discord.CategoryChannel):
+                all_channels.append(channel)
+        
+        total_channels = len(all_channels)
         logger.info(f"Deleting {total_channels} channels from {guild.name}")
         
-        for i, channel in enumerate(channels):
+        for i, channel in enumerate(all_channels):
             try:
+                # Skip system channels that can't be deleted
+                if (hasattr(guild, 'system_channel') and channel == guild.system_channel) or \
+                   (hasattr(guild, 'rules_channel') and channel == guild.rules_channel):
+                    continue
+                    
                 if progress_callback:
                     await progress_callback(
-                        f"🗑️ Deleting channels... ({channel.name})",
+                        f"🗑️ Deleting {channel.type.name}: {channel.name}",
                         i + 1,
                         total_channels
                     )
                 
                 await channel.delete(reason="Server clone operation")
-                logger.info(f"Deleted channel: {channel.name} ({channel.type})")
+                logger.info(f"Deleted {channel.type.name} channel: {channel.name}")
                 
                 # Rate limiting
                 await asyncio.sleep(Config.DELETION_DELAY)
                 
             except discord.NotFound:
                 # Channel already deleted
+                logger.info(f"Channel {channel.name} already deleted")
                 continue
             except discord.Forbidden:
                 logger.warning(f"No permission to delete channel: {channel.name}")
@@ -148,10 +165,14 @@ class ServerCloner:
                     })
                     structure['voice_channels'].append(channel_data)
         
-        # Sort by position
+        # Sort by position to maintain order
         structure['categories'].sort(key=lambda x: x['position'])
         structure['text_channels'].sort(key=lambda x: x['position'])
         structure['voice_channels'].sort(key=lambda x: x['position'])
+        
+        # Sort channels within each category by position as well
+        for category in structure['categories']:
+            category['channels'].sort(key=lambda x: x['position'])
         
         return structure
     
@@ -261,7 +282,7 @@ class ServerCloner:
                 name=channel_data['name'],
                 category=category,
                 overwrites=overwrites,
-                topic=channel_data.get('topic') or None,
+                topic=channel_data.get('topic'),
                 slowmode_delay=channel_data.get('slowmode_delay', 0),
                 nsfw=channel_data.get('nsfw', False),
                 reason="Server clone operation"
