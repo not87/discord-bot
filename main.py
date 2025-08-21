@@ -4,7 +4,6 @@ import asyncio
 import logging
 import os
 from config import Config
-from bot_commands import setup_commands
 
 # Configure logging
 logging.basicConfig(
@@ -38,9 +37,12 @@ class ServerCloneBot(commands.Bot):
         await self.change_presence(
             activity=discord.Activity(
                 type=discord.ActivityType.watching,
-                name="for !srvclone commands"
+                name="for !srvclone and !roleclone commands"
             )
         )
+        
+        # Load commands
+        await self.load_extension('bot_commands')
         
     async def on_command_error(self, ctx, error):
         if isinstance(error, commands.MissingPermissions):
@@ -62,9 +64,6 @@ def main():
     
     # Create bot instance
     bot = ServerCloneBot()
-    
-    # Setup commands
-    setup_commands(bot)
     
     # Run the bot
     try:
