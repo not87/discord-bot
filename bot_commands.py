@@ -391,6 +391,18 @@ class CloneCommands(commands.Cog):
             inline=False
         )
         
+        embed.add_field(
+            name="📋 `!embed [title] | [description] | [color]`",
+            value="Send custom embedded messages with formatting\n• Use `!embed` alone for detailed help",
+            inline=False
+        )
+        
+        embed.add_field(
+            name="📢 `!announce [text]`",
+            value="Send formatted announcement with timestamp\n• Creates professional announcement embeds",
+            inline=False
+        )
+        
         embed.set_footer(text="Bot created for server management • Use with caution")
         await ctx.send(embed=embed)
 
@@ -559,6 +571,170 @@ class CloneCommands(commands.Cog):
                 color=discord.Color.red()
             )
             await ctx.send(embed=embed)
+
+    @commands.command(name='embed', aliases=['emb'])
+    @commands.has_permissions(manage_messages=True)
+    async def send_embed(self, ctx, *, content=None):
+        """Send a custom embedded message"""
+        if not content:
+            # Show help for embed command
+            help_embed = discord.Embed(
+                title="📋 Embed Message Help",
+                description="Create custom embedded messages with various formatting options",
+                color=discord.Color.blue()
+            )
+            
+            help_embed.add_field(
+                name="🔹 Basic Usage:",
+                value="`!embed [title] | [description] | [color]`",
+                inline=False
+            )
+            
+            help_embed.add_field(
+                name="🔹 With Fields:",
+                value="`!embed [title] | [description] | [color] | [field1_name:field1_value] | [field2_name:field2_value]`",
+                inline=False
+            )
+            
+            help_embed.add_field(
+                name="🎨 Color Options:",
+                value="red, green, blue, yellow, orange, purple, pink, teal, gold, default",
+                inline=False
+            )
+            
+            help_embed.add_field(
+                name="📝 Examples:",
+                value="```!embed Welcome! | Welcome to our server | blue\n\n!embed Rules | Server rules here | red | Rule 1:Be respectful | Rule 2:No spam```",
+                inline=False
+            )
+            
+            help_embed.add_field(
+                name="💡 Tips:",
+                value="• Use `|` to separate sections\n• Leave sections empty if not needed\n• Fields show as separate boxes in the embed",
+                inline=False
+            )
+            
+            await ctx.send(embed=help_embed)
+            return
+        
+        try:
+            # Parse the content
+            parts = [part.strip() for part in content.split('|')]
+            
+            # Get title, description, and color
+            title = parts[0] if len(parts) > 0 and parts[0] else "Embedded Message"
+            description = parts[1] if len(parts) > 1 and parts[1] else ""
+            color_name = parts[2].lower() if len(parts) > 2 and parts[2] else "default"
+            
+            # Color mapping
+            color_map = {
+                'red': discord.Color.red(),
+                'green': discord.Color.green(),
+                'blue': discord.Color.blue(),
+                'yellow': discord.Color.gold(),
+                'orange': discord.Color.orange(),
+                'purple': discord.Color.purple(),
+                'pink': discord.Color.magenta(),
+                'teal': discord.Color.teal(),
+                'gold': discord.Color.gold(),
+                'default': discord.Color.default()
+            }
+            
+            embed_color = color_map.get(color_name, discord.Color.default())
+            
+            # Create the embed
+            embed = discord.Embed(
+                title=title,
+                description=description,
+                color=embed_color
+            )
+            
+            # Add fields if provided
+            if len(parts) > 3:
+                for field_part in parts[3:]:
+                    if ':' in field_part:
+                        field_name, field_value = field_part.split(':', 1)
+                        embed.add_field(
+                            name=field_name.strip(),
+                            value=field_value.strip(),
+                            inline=False
+                        )
+            
+            # Add footer with author info
+            embed.set_footer(text=f"Created by {ctx.author.display_name}")
+            
+            # Delete the original command message
+            try:
+                await ctx.message.delete()
+            except:
+                pass  # If we can't delete, just continue
+            
+            # Send the embed
+            await ctx.send(embed=embed)
+            
+        except Exception as e:
+            logger.error(f"Error creating embed: {e}")
+            error_embed = discord.Embed(
+                title="❌ Embed Creation Error",
+                description="There was an error creating your embed. Please check the format and try again.",
+                color=discord.Color.red()
+            )
+            await ctx.send(embed=error_embed)
+
+    @commands.command(name='announce', aliases=['ann'])
+    @commands.has_permissions(manage_messages=True)
+    async def announcement(self, ctx, *, content=None):
+        """Send a formatted announcement embed"""
+        if not content:
+            help_embed = discord.Embed(
+                title="📢 Announcement Help",
+                description="Create announcement embedded messages",
+                color=discord.Color.gold()
+            )
+            
+            help_embed.add_field(
+                name="Usage:",
+                value="`!announce [announcement text]`",
+                inline=False
+            )
+            
+            help_embed.add_field(
+                name="Example:",
+                value="`!announce Server maintenance will begin at 3 PM EST today`",
+                inline=False
+            )
+            
+            await ctx.send(embed=help_embed)
+            return
+        
+        try:
+            # Create announcement embed
+            embed = discord.Embed(
+                title="📢 Announcement",
+                description=content,
+                color=discord.Color.gold()
+            )
+            
+            embed.set_footer(text=f"Announced by {ctx.author.display_name}")
+            embed.timestamp = ctx.message.created_at
+            
+            # Delete the original command message
+            try:
+                await ctx.message.delete()
+            except:
+                pass
+            
+            # Send the announcement
+            await ctx.send(embed=embed)
+            
+        except Exception as e:
+            logger.error(f"Error creating announcement: {e}")
+            error_embed = discord.Embed(
+                title="❌ Announcement Error",
+                description="There was an error creating your announcement.",
+                color=discord.Color.red()
+            )
+            await ctx.send(embed=error_embed)
 
     def create_progress_bar(self, percentage, length=20):
         """Create a visual progress bar"""
