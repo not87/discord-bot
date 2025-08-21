@@ -343,56 +343,40 @@ class CloneCommands(commands.Cog):
     @commands.command(name='help')
     async def help_command(self, ctx):
         """Show available commands"""
-        embed = discord.Embed(
-            title="🤖 Server Cloner Bot Commands",
-            description="Bot for cloning Discord server structures and roles between servers",
-            color=discord.Color.blue()
-        )
+        help_text = """**Server Cloner Bot Commands**
+
+**!srvclone [server_id]** (alias: !sc)
+- Clone all channels and categories from another server
+- Requires Administrator permissions
+
+**!roleclone [server_id]** (alias: !rc)
+- Clone all roles with permissions from another server  
+- Requires Administrator permissions
+
+**!channeldel**
+- Delete the current channel where command is used
+- Use with extreme caution
+
+**!channeldel [channel_id]**
+- Delete a specific channel by its ID
+- Get channel ID by right-clicking channel
+
+**!channeldel [channel_name]**
+- Delete any channel with the specified name
+- Example: !channeldel welcome
+
+**How to get Server ID:**
+1. Enable Developer Mode in Discord settings
+2. Right-click on server name
+3. Click 'Copy Server ID'
+
+**Important Notes:**
+- Both commands are destructive - they delete existing content
+- Bot needs Administrator permissions in both servers
+- Confirmation required before any destructive action
+- Bot created for server management - Use with caution"""
         
-        embed.add_field(
-            name="🏗️ `!srvclone [server_id]`",
-            value="Clone all channels and categories from another server\n• Aliases: `!sc`\n• Requires: Administrator permissions",
-            inline=False
-        )
-        
-        embed.add_field(
-            name="🎭 `!roleclone [server_id]`", 
-            value="Clone all roles with permissions from another server\n• Aliases: `!rc`\n• Requires: Administrator permissions",
-            inline=False
-        )
-        
-        embed.add_field(
-            name="🗑️ `!channeldel`",
-            value="Delete the current channel where command is used\n• Use with extreme caution",
-            inline=False
-        )
-        
-        embed.add_field(
-            name="🗑️ `!channeldel [channel_id]`",
-            value="Delete a specific channel by its ID\n• Get channel ID by right-clicking channel",
-            inline=False
-        )
-        
-        embed.add_field(
-            name="🗑️ `!channeldel [channel_name]`",
-            value="Delete any channel with the specified name\n• Example: `!channeldel welcome`",
-            inline=False
-        )
-        
-        embed.add_field(
-            name="ℹ️ How to get Server ID:",
-            value="1. Enable Developer Mode in Discord settings\n2. Right-click on server name\n3. Click 'Copy Server ID'",
-            inline=False
-        )
-        
-        embed.add_field(
-            name="⚠️ Important Notes:",
-            value="• Both commands are **destructive** - they delete existing content\n• Bot needs Administrator permissions in both servers\n• Confirmation required before any destructive action",
-            inline=False
-        )
-        
-        embed.set_footer(text="Bot created for server management • Use with caution")
-        await ctx.send(embed=embed)
+        await ctx.send(help_text)
 
     @commands.command(name='channeldel', aliases=['chdel'])
     @commands.has_permissions(administrator=True)

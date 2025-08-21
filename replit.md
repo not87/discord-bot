@@ -4,13 +4,13 @@ A Discord bot that clones the complete channel structure from one Discord server
 
 ## Recent Changes
 
-- **August 21, 2025**: Enhanced role cloning, channel deletion, and embedded help
+- **August 21, 2025**: Enhanced role cloning and added channel deletion commands
   - Fixed role cloning order to maintain exact hierarchy from source server
   - Roles now created with proper positioning and exact permissions
   - Added `!channeldel` command with three modes: current channel, by ID, and by name
-  - Enhanced `!help` command to display as professional embedded message with proper formatting
   - All deletion commands include safety confirmations and timeout protections
-  - Help command now shows organized, color-coded command information in embedded format
+  - Help command displays simple text format without embedded formatting
+  - Bot maintains exact role structure, permissions, colors, and hierarchy order
 
 # User Preferences
 
